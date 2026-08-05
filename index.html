@@ -175,6 +175,11 @@ textarea{resize:vertical;min-height:64px;line-height:1.6;}
   </div>
 
   <div class="card">
+    <div class="ihead"><div class="inum" style="background:#534AB7;">0-1</div><div class="ititle">업체명</div></div>
+    <input type="text" id="f-company" placeholder="예) ㈜OO안전기술, OO엔지니어링">
+  </div>
+
+  <div class="card">
     <div class="ihead"><div class="inum">1</div><div class="ititle">용역명</div></div>
     <select id="f-project" onchange="toggleCP()">
       <option>OO저수지 외 OO개소 정밀안전진단 및 정밀안전점검 용역</option>
@@ -326,7 +331,7 @@ textarea{resize:vertical;min-height:64px;line-height:1.6;}
     <div class="tbl-wrap">
       <table class="tbl">
         <thead><tr>
-          <th>날짜</th><th>감독</th><th>현장명</th><th>주소</th>
+          <th>날짜</th><th>감독</th><th>업체명</th><th>현장명</th><th>주소</th>
           <th>책임기술자</th><th>작업상태</th><th>건강</th><th>사진</th><th></th><th></th>
         </tr></thead>
         <tbody id="dash-body"></tbody>
@@ -554,6 +559,7 @@ async function submitTBM(){
     dow:document.getElementById('f-dow').value,
     start:document.getElementById('f-start').value,
     end:document.getElementById('f-end').value,
+    company:document.getElementById('f-company').value.trim(),
     site,addr:document.getElementById('f-addr').value.trim(),
     lat:parseFloat(document.getElementById('f-lat').value)||null,
     lng:parseFloat(document.getElementById('f-lng').value)||null,
@@ -592,7 +598,7 @@ async function submitTBM(){
 }
 
 function resetForm(){
-  ['f-site','f-addr','f-work','f-branch','f-contact','f-chief','f-chief-etc','f-hd','f-etc','f-lat','f-lng'].forEach(id=>{
+  ['f-company','f-site','f-addr','f-work','f-branch','f-contact','f-chief','f-chief-etc','f-hd','f-etc','f-lat','f-lng'].forEach(id=>{
     const el=document.getElementById(id);if(el)el.value='';
   });
   document.getElementById('f-date').value=today;
@@ -614,6 +620,7 @@ function loadLast(){
   if(!localRecs.length){showToast('이전 기록이 없습니다.');return;}
   const r=localRecs[0];
   document.getElementById('f-supervisor').value=r.supervisor||'';
+  document.getElementById('f-company').value=r.company||'';
   document.getElementById('f-site').value=r.site||'';
   document.getElementById('f-addr').value=r.addr||'';
   document.getElementById('f-lat').value=r.lat||'';
@@ -679,6 +686,7 @@ async function fetchDash(){
             lat:parseFloat(row['위도'])||null,
             lng:parseFloat(row['경도'])||null,
             photoLinks:(row['사진링크']||'').split('\n').filter(Boolean),
+            company: row['업체명']||'',
             noticeStatus: row['통보여부']||'',
             tech: (row['참여기술자']||'').split(', ').filter(Boolean),
             support: (row['지원인력']||'').split(', ').filter(Boolean),
@@ -816,6 +824,7 @@ function renderDash(recs){
     return `<tr>
       <td style="white-space:nowrap;font-size:12px;">${r.date?r.date.slice(0,10):''}(${r.dow||''})<br><span style="font-size:10px;color:#666;">${r.start||''}~${r.end||''}</span></td>
       <td><span style="color:${color};font-weight:500;font-size:12px;">${r.supervisor||'—'}</span></td>
+      <td style="font-size:12px;">${r.company||'—'}</td>
       <td style="font-size:12px;" title="${r.site}">${r.site}</td>
       <td style="font-size:11px;color:#666;" title="${r.addr||''}">${r.addr?(()=>{
   const parts=r.addr.split(' ');
@@ -1045,6 +1054,7 @@ function showDetail(r){
   document.getElementById('modal').innerHTML=`
     <h3>26년 안전진단(점검)용역 TBM</h3>
     <div class="dr"><span class="l">용역감독</span><span style="color:${color};font-weight:500;">${r.supervisor||'—'}</span></div>
+    <div class="dr"><span class="l">업체명</span><span>${r.company||'—'}</span></div>
     <div class="dr"><span class="l">① 용역명</span><span style="font-size:11px;">${r.project}</span></div>
     <div class="dr"><span class="l">② 작업일시</span><span>${r.date?r.date.slice(0,10):''}(${r.dow||''}) ${r.start||'09:00'}~${r.end||'18:00'}</span></div>
     <div class="dr col"><span class="l">③ 업무계획</span><span class="v">${r.site} ${r.addr?'('+r.addr+')':''}<br>${(r.work||'').replace(/\n/g,'<br>')}</span></div>
