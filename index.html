@@ -141,8 +141,13 @@ textarea{resize:vertical;min-height:64px;line-height:1.6;}
     <div style="margin-bottom:20px;">
       <label style="font-size:12px;font-weight:500;color:#3B6D11;display:block;margin-bottom:8px;">👤 용역감독 목록</label>
       <div id="admin-sv-list" style="margin-bottom:8px;"></div>
-      <div style="display:flex;gap:6px;">
-        <input type="text" id="admin-sv-inp" placeholder="담당자 및 감독이름 입력(예: 진단용역 1반 OOO, 자체진단 1반 OOO, EAP 1반 OOO)">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <select id="admin-sv-group" style="width:120px;">
+          <option>진단용역</option>
+          <option>진단자체</option>
+          <option>EAP·설계 등</option>
+        </select>
+        <input type="text" id="admin-sv-inp" placeholder="감독 이름 입력 (예: 1반 OOO)" style="flex:1;min-width:150px;">
         <button class="btn btn-sm btn-primary" onclick="adminAddSv()">추가</button>
       </div>
     </div>
@@ -359,7 +364,8 @@ textarea{resize:vertical;min-height:64px;line-height:1.6;}
     <button class="btn btn-sm" onclick="fetchDash()" id="refresh-btn">새로고침</button><span id="auto-refresh-badge" style="font-size:11px;color:#3B6D11;margin-left:8px;">● 3분 자동갱신</span>
   </div>
   <div class="sgrid" id="sgrid"></div>
-  <div id="sv-filter" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;"></div>
+  <div id="group-filter" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
+<div id="sv-filter" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;padding-left:8px;border-left:3px solid #e5e5e2;"></div>
   <div id="map-wrap" style="position:relative;border-radius:12px;overflow:hidden;border:1px solid #e5e5e2;margin-bottom:14px;">
   <div id="map" style="width:100%;height:340px;"></div>
   <button onclick="toggleFullMap()" id="fullmap-btn" style="position:absolute;top:10px;right:10px;z-index:10;background:#1a1a1a;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:inherit;">⛶ 전체화면</button>
@@ -405,7 +411,15 @@ let _savedCfg = JSON.parse(localStorage.getItem('tbm_admin_cfg')||'{}');
 let cfg = {
   url: _savedCfg.url || "https://script.google.com/macros/s/AKfycbyIlII4Gel3p7Hpy4K8pFExbk4CqGzFEn4pTmRjQh9ztMRKQV7Kbgly4rjZedmu17Glbg/exec",
   supervisors: _savedCfg.supervisors || ["1반 김현중", "2반 김인수", "3반 전효묵", "4반 황일환", "5반 조항준"],
-  projects: _savedCfg.projects || ["탑정저수지 외 35개소 정밀안전진단 및 정밀안전점검 용역"]
+  projects: _savedCfg.projects || ["탑정저수지 외 35개소 정밀안전진단 및 정밀안전점검 용역"],
+  // supervisorGroups: [{name:'1반 김현중', group:'진단용역'}, ...]
+  supervisorGroups: _savedCfg.supervisorGroups || [
+    {name:'1반 김현중', group:'진단용역'},
+    {name:'2반 김인수', group:'진단용역'},
+    {name:'3반 전효묵', group:'진단용역'},
+    {name:'4반 황일환', group:'진단자체'},
+    {name:'5반 조항준', group:'EAP·설계 등'}
+  ]
 };
 let localRecs = JSON.parse(localStorage.getItem('tbm_local')||'[]');
 let allRecs = [];
@@ -429,11 +443,34 @@ function init(){
   document.getElementById('f-addr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();geocode();}});
   const inpSv=document.getElementById('inp-sv');if(inpSv)inpSv.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addSv();}});
   renderPhotos();
-  updateProjectSelect();
   
   // ?admin=1 이면 관리자 탭 표시
   if(new URLSearchParams(window.location.search).get('admin')==='1'){
     document.getElementById('admin-tab').style.display='block';
+  }
+  
+  // 시트에서 설정 불러오기
+  loadConfigFromSheet();
+}
+
+async function loadConfigFromSheet(){
+  if(!cfg.url) { updateProjectSelect(); return; }
+  try{
+    const res = await fetch(cfg.url + '?action=getConfig');
+    const data = await res.json();
+    if(data.result==='success'){
+      if(data.supervisors && data.supervisors.length){
+        cfg.supervisors = data.supervisors.map(s=>s.name);
+        cfg.supervisorGroups = data.supervisors;
+      }
+      if(data.projects && data.projects.length){
+        cfg.projects = data.projects;
+      }
+      renderSvSelect();
+      updateProjectSelect();
+    }
+  }catch(e){
+    updateProjectSelect();
   }
 }
 
@@ -779,7 +816,10 @@ function applyFilter(){
 function renderDash(recs){
   const tR=allRecs.filter(r=>r.date&&r.date.slice(0,10)===today);
   const mR=allRecs.filter(r=>r.date&&r.date.startsWith(today.slice(0,7)));
-  const svSet=[...new Set(allRecs.map(r=>r.supervisor).filter(Boolean))];
+  // 실제 데이터 + 관리자 설정 감독 목록 합치기
+  const dataSvSet=[...new Set(allRecs.map(r=>r.supervisor).filter(Boolean))];
+  const cfgSvSet = cfg.supervisors||[];
+  const svSet=[...new Set([...cfgSvSet, ...dataSvSet])];
   const siteSet=[...new Set(allRecs.map(r=>r.site).filter(Boolean))];
 
   // 이번 주 계산
@@ -822,11 +862,27 @@ function renderDash(recs){
     </div>
   `;
 
+  // 구분 버튼 렌더링
+  const groupFilter = document.getElementById('group-filter');
+  const groups = ['전체', '진단용역', '진단자체', 'EAP·설계 등'];
+  const curGroup = window._curGroup || '전체';
+  groupFilter.innerHTML = groups.map(g => {
+    const color = g==='전체'?'#1a1a1a':g==='진단용역'?'#185FA5':g==='진단자체'?'#3B6D11':'#854F0B';
+    const active = curGroup===g;
+    return `<button onclick="filterByGroup('${g}')" style="padding:5px 14px;border-radius:20px;border:1.5px solid ${color};background:${active?color:'transparent'};color:${active?'#fff':color};cursor:pointer;font-size:12px;font-weight:500;">${g}</button>`;
+  }).join('');
+
   const svFilter=document.getElementById('sv-filter');
   const curSv=document.getElementById('d-sv').value;
   const now2 = new Date();
   const hhmm2 = now2.getHours().toString().padStart(2,'0')+':'+now2.getMinutes().toString().padStart(2,'0');
-  svFilter.innerHTML=svSet.map((sv,i)=>{
+  // 현재 그룹에 속한 감독만 필터
+  const filteredSvSet = curGroup==='전체' ? svSet : svSet.filter(sv=>{
+    const sg = cfg.supervisorGroups.find(g=>g.name===sv);
+    return sg && sg.group===curGroup;
+  });
+
+  svFilter.innerHTML=filteredSvSet.map((sv,i)=>{
     const color=SV_COLORS[i%SV_COLORS.length];
     const todayCnt=allRecs.filter(r=>r.supervisor===sv&&r.date&&r.date.slice(0,10)===today).length;
     const activeCnt=allRecs.filter(r=>{
@@ -911,6 +967,17 @@ function renderDash(recs){
       </td>
     </tr>`;
   }).join('');
+}
+
+function filterByGroup(group){
+  window._curGroup = group;
+  // 해당 그룹 감독들의 데이터만 필터
+  const groupSvs = group==='전체' ? null : cfg.supervisorGroups.filter(g=>g.group===group).map(g=>g.name);
+  const filtered = groupSvs ? allRecs.filter(r=>groupSvs.includes(r.supervisor)) : allRecs;
+  // 날짜/감독 필터 초기화
+  document.getElementById('d-sv').value='';
+  renderDash(filtered);
+  showToast(group + ' 현황');
 }
 
 function filterBySv(sv){const ds=document.getElementById('d-sv');ds.value=ds.value===sv?'':sv;applyFilter();}
@@ -1186,18 +1253,22 @@ function renderAdminPanel(){
   
   // 감독 목록
   const svList = document.getElementById('admin-sv-list');
-  svList.innerHTML = cfg.supervisors.map((s,i)=>
-    `<div style="display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #f0f0f0;">
+  svList.innerHTML = cfg.supervisors.map((s,i)=>{
+    const sg = cfg.supervisorGroups ? cfg.supervisorGroups.find(g=>g.name===s) : null;
+    const grpLabel = sg ? sg.group : '미지정';
+    const grpColor = grpLabel==='진단용역'?'#185FA5':grpLabel==='진단자체'?'#3B6D11':'#854F0B';
+    return `<div style="display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #f0f0f0;">
+      <span style="font-size:11px;color:${grpColor};font-weight:500;min-width:70px;">[${grpLabel}]</span>
       <span style="flex:1;font-size:13px;">${s}</span>
       <button class="btn btn-sm" style="color:#A32D2D;" onclick="adminRemoveSv(${i})">삭제</button>
-    </div>`
-  ).join('');
+    </div>`;
+  }).join('');
 
   // URL
   document.getElementById('admin-url-inp').value = cfg.url || '';
 }
 
-function adminAddProject(){
+async function adminAddProject(){
   const inp = document.getElementById('admin-project-inp');
   const val = inp.value.trim();
   if(!val) return;
@@ -1207,35 +1278,65 @@ function adminAddProject(){
   inp.value = '';
   renderAdminPanel();
   updateProjectSelect();
-  showToast('용역명 추가됨');
+  if(cfg.url){
+    try{
+      await fetch(cfg.url + '?action=saveConfig&type=용역명&value=' + encodeURIComponent(val));
+      showToast('용역명 추가됨 — 시트에 저장됨');
+    }catch(e){ showToast('용역명 추가됨'); }
+  } else { showToast('용역명 추가됨'); }
 }
 
-function adminRemoveProject(i){
+async function adminRemoveProject(i){
+  const val = cfg.projects[i];
   cfg.projects.splice(i,1);
   saveAdminConfig();
   renderAdminPanel();
   updateProjectSelect();
-  showToast('삭제됨');
+  if(cfg.url){
+    try{
+      await fetch(cfg.url + '?action=saveConfig&type=용역명&value=' + encodeURIComponent(val) + '&deleteRow=1');
+      showToast('삭제됨 — 시트에서도 삭제됨');
+    }catch(e){ showToast('삭제됨'); }
+  } else { showToast('삭제됨'); }
 }
 
-function adminAddSv(){
+async function adminAddSv(){
   const inp = document.getElementById('admin-sv-inp');
+  const grp = document.getElementById('admin-sv-group').value;
   const val = inp.value.trim();
   if(!val) return;
   cfg.supervisors.push(val);
+  if(!cfg.supervisorGroups) cfg.supervisorGroups=[];
+  cfg.supervisorGroups.push({name:val, group:grp});
   saveAdminConfig();
   inp.value = '';
   renderAdminPanel();
   renderSvSelect();
-  showToast('감독 추가됨');
+  // 시트에 저장
+  if(cfg.url){
+    try{
+      await fetch(cfg.url + '?action=saveConfig&type=감독&value=' + encodeURIComponent(val) + '&group=' + encodeURIComponent(grp));
+      showToast('감독 추가됨 (' + grp + ') — 시트에 저장됨');
+    }catch(e){ showToast('감독 추가됨 (' + grp + ')'); }
+  } else { showToast('감독 추가됨 (' + grp + ')'); }
 }
 
-function adminRemoveSv(i){
+async function adminRemoveSv(i){
+  const name = cfg.supervisors[i];
   cfg.supervisors.splice(i,1);
+  if(cfg.supervisorGroups){
+    const gi = cfg.supervisorGroups.findIndex(g=>g.name===name);
+    if(gi>-1) cfg.supervisorGroups.splice(gi,1);
+  }
   saveAdminConfig();
   renderAdminPanel();
   renderSvSelect();
-  showToast('삭제됨');
+  if(cfg.url){
+    try{
+      await fetch(cfg.url + '?action=saveConfig&type=감독&value=' + encodeURIComponent(name) + '&deleteRow=1');
+      showToast('삭제됨 — 시트에서도 삭제됨');
+    }catch(e){ showToast('삭제됨'); }
+  } else { showToast('삭제됨'); }
 }
 
 function adminSaveUrl(){
@@ -1249,6 +1350,7 @@ function saveAdminConfig(){
   localStorage.setItem('tbm_admin_cfg', JSON.stringify({
     projects: cfg.projects,
     supervisors: cfg.supervisors,
+    supervisorGroups: cfg.supervisorGroups,
     url: cfg.url
   }));
 }
