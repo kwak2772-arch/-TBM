@@ -142,7 +142,7 @@ textarea{resize:vertical;min-height:64px;line-height:1.6;}
       <label style="font-size:12px;font-weight:500;color:#3B6D11;display:block;margin-bottom:8px;">👤 용역감독 목록</label>
       <div id="admin-sv-list" style="margin-bottom:8px;"></div>
       <div style="display:flex;gap:6px;">
-        <input type="text" id="admin-sv-inp" placeholder="감독 이름 입력 (예: 1반 김현중)">
+        <input type="text" id="admin-sv-inp" placeholder="담당자 및 감독이름 입력(예: 진단용역 1반 OOO, 자체진단 1반 OOO, EAP 1반 OOO)">
         <button class="btn btn-sm btn-primary" onclick="adminAddSv()">추가</button>
       </div>
     </div>
@@ -209,9 +209,9 @@ textarea{resize:vertical;min-height:64px;line-height:1.6;}
   </div>
 
   <div class="card" style="border-color:#185FA5;">
-    <div class="ihead"><div class="inum blue">0</div><div class="ititle">용역감독 (대표자)</div></div>
+    <div class="ihead"><div class="inum blue">0</div><div class="ititle">용역감독 (담당자)</div></div>
     <select id="f-supervisor">
-  <option value="">-- 담당 용역감독 선택 --</option>
+  <option value="">-- 용역감독(담당자) 선택 --</option>
   <option value="1반 김현중">1반 김현중</option>
   <option value="2반 김인수">2반 김인수</option>
   <option value="3반 전효묵">3반 전효묵</option>
@@ -479,7 +479,7 @@ function renderSvTags(){
 function renderSvSelect(){
   const sel=document.getElementById('f-supervisor');
   const cur=sel.value;
-  sel.innerHTML='<option value="">-- 담당 용역감독 선택 --</option>'+
+  sel.innerHTML='<option value="">-- 용역감독(담당자) 선택 --</option>'+
     cfg.supervisors.map(n=>`<option value="${n}" ${n===cur?'selected':''}>${n}</option>`).join('');
 }
 
