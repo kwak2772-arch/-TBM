@@ -114,10 +114,57 @@ textarea{resize:vertical;min-height:64px;line-height:1.6;}
 <div class="tab-bar">
   <div class="tab active" onclick="go('write')">TBM 작성</div>
   <div class="tab" onclick="go('dash')">감독 대시보드</div>
+  <div class="tab" id="admin-tab" onclick="go('admin')" style="display:none;">⚙️ 관리자</div>
   <div class="tab" onclick="go('setup')" style="display:none;">연동 설정</div>
 </div>
 
 <div class="wrap">
+
+<!-- 관리자 -->
+<div id="s-admin" class="sec">
+  <div class="card">
+    <div style="font-size:13px;font-weight:500;margin-bottom:14px;">⚙️ 관리자 설정</div>
+    
+    <!-- 용역명 관리 -->
+    <div style="margin-bottom:20px;">
+      <label style="font-size:12px;font-weight:500;color:#185FA5;display:block;margin-bottom:8px;">📋 용역명 목록</label>
+      <div id="admin-project-list" style="margin-bottom:8px;"></div>
+      <div style="display:flex;gap:6px;">
+        <input type="text" id="admin-project-inp" placeholder="용역명 입력" style="flex:1;">
+        <button class="btn btn-sm btn-primary" onclick="adminAddProject()">추가</button>
+      </div>
+    </div>
+
+    <hr style="border:none;border-top:1px solid #e5e5e2;margin:16px 0;">
+
+    <!-- 감독 관리 -->
+    <div style="margin-bottom:20px;">
+      <label style="font-size:12px;font-weight:500;color:#3B6D11;display:block;margin-bottom:8px;">👤 용역감독 목록</label>
+      <div id="admin-sv-list" style="margin-bottom:8px;"></div>
+      <div style="display:flex;gap:6px;">
+        <input type="text" id="admin-sv-inp" placeholder="감독 이름 입력 (예: 1반 김현중)">
+        <button class="btn btn-sm btn-primary" onclick="adminAddSv()">추가</button>
+      </div>
+    </div>
+
+    <hr style="border:none;border-top:1px solid #e5e5e2;margin:16px 0;">
+
+    <!-- Apps Script URL -->
+    <div>
+      <label style="font-size:12px;font-weight:500;color:#666;display:block;margin-bottom:8px;">🔗 구글 시트 연동 URL</label>
+      <div style="display:flex;gap:6px;">
+        <input type="text" id="admin-url-inp" style="flex:1;font-size:11px;">
+        <button class="btn btn-sm btn-primary" onclick="adminSaveUrl()">저장</button>
+      </div>
+      <button class="btn btn-sm" onclick="testConn()" style="margin-top:6px;">연결 테스트</button>
+      <span id="test-res" style="font-size:11px;margin-left:8px;"></span>
+    </div>
+
+    <div style="margin-top:16px;padding:12px;background:#f5f5f3;border-radius:8px;font-size:12px;color:#666;">
+      💡 변경사항은 이 기기에 저장됩니다. 모든 기기에 적용하려면 GitHub index.html을 업데이트해주세요.
+    </div>
+  </div>
+</div>
 
 <!-- 설정 -->
 <div id="s-setup" class="sec">
@@ -354,7 +401,12 @@ const today = (()=>{
   const kst = new Date(now.getTime() + 9*60*60*1000);
   return kst.toISOString().slice(0,10);
 })();
-let cfg = {url:"https://script.google.com/macros/s/AKfycbyIlII4Gel3p7Hpy4K8pFExbk4CqGzFEn4pTmRjQh9ztMRKQV7Kbgly4rjZedmu17Glbg/exec", supervisors:["1반 김현중", "2반 김인수", "3반 전효묵", "4반 황일환", "5반 조항준"]};
+let _savedCfg = JSON.parse(localStorage.getItem('tbm_admin_cfg')||'{}');
+let cfg = {
+  url: _savedCfg.url || "https://script.google.com/macros/s/AKfycbyIlII4Gel3p7Hpy4K8pFExbk4CqGzFEn4pTmRjQh9ztMRKQV7Kbgly4rjZedmu17Glbg/exec",
+  supervisors: _savedCfg.supervisors || ["1반 김현중", "2반 김인수", "3반 전효묵", "4반 황일환", "5반 조항준"],
+  projects: _savedCfg.projects || ["탑정저수지 외 35개소 정밀안전진단 및 정밀안전점검 용역"]
+};
 let localRecs = JSON.parse(localStorage.getItem('tbm_local')||'[]');
 let allRecs = [];
 let ppl={tech:[],support:[],assist:[],danger:[]};
@@ -377,6 +429,12 @@ function init(){
   document.getElementById('f-addr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();geocode();}});
   const inpSv=document.getElementById('inp-sv');if(inpSv)inpSv.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addSv();}});
   renderPhotos();
+  updateProjectSelect();
+  
+  // ?admin=1 이면 관리자 탭 표시
+  if(new URLSearchParams(window.location.search).get('admin')==='1'){
+    document.getElementById('admin-tab').style.display='block';
+  }
 }
 
 function loadConfig(){
@@ -1083,17 +1141,17 @@ function showDetail(r){
 function closeOv(e){if(e.target.id==='ov')document.getElementById('ov').classList.remove('open');}
 
 function go(t){
-  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',['write','dash','setup'][i]===t));
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',['write','dash','admin','setup'][i]===t));
   document.querySelectorAll('.sec').forEach(el=>el.classList.remove('active'));
   document.getElementById('s-'+t).classList.add('active');
   if(t==='dash'){
     fetchDash().then(()=>filterActive());
-    // 30초마다 자동 새로고침
     if(autoRefreshTimer) clearInterval(autoRefreshTimer);
     autoRefreshTimer = setInterval(()=>{fetchDash().then(()=>filterActive());}, 180000);
   } else {
     if(autoRefreshTimer){ clearInterval(autoRefreshTimer); autoRefreshTimer=null; }
   }
+  if(t==='admin') renderAdminPanel();
 }
 
 function addSvMain(){
@@ -1114,6 +1172,93 @@ function rmSvMain(){
   localStorage.setItem('tbm_supervisors', JSON.stringify(cfg.supervisors));
   renderSvSelect();
   showToast(removed + ' 삭제됨');
+}
+
+function renderAdminPanel(){
+  // 용역명 목록
+  const projList = document.getElementById('admin-project-list');
+  projList.innerHTML = cfg.projects.map((p,i)=>
+    `<div style="display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #f0f0f0;">
+      <span style="flex:1;font-size:13px;">${p}</span>
+      <button class="btn btn-sm" style="color:#A32D2D;" onclick="adminRemoveProject(${i})">삭제</button>
+    </div>`
+  ).join('');
+  
+  // 감독 목록
+  const svList = document.getElementById('admin-sv-list');
+  svList.innerHTML = cfg.supervisors.map((s,i)=>
+    `<div style="display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #f0f0f0;">
+      <span style="flex:1;font-size:13px;">${s}</span>
+      <button class="btn btn-sm" style="color:#A32D2D;" onclick="adminRemoveSv(${i})">삭제</button>
+    </div>`
+  ).join('');
+
+  // URL
+  document.getElementById('admin-url-inp').value = cfg.url || '';
+}
+
+function adminAddProject(){
+  const inp = document.getElementById('admin-project-inp');
+  const val = inp.value.trim();
+  if(!val) return;
+  if(!cfg.projects) cfg.projects = [];
+  cfg.projects.push(val);
+  saveAdminConfig();
+  inp.value = '';
+  renderAdminPanel();
+  updateProjectSelect();
+  showToast('용역명 추가됨');
+}
+
+function adminRemoveProject(i){
+  cfg.projects.splice(i,1);
+  saveAdminConfig();
+  renderAdminPanel();
+  updateProjectSelect();
+  showToast('삭제됨');
+}
+
+function adminAddSv(){
+  const inp = document.getElementById('admin-sv-inp');
+  const val = inp.value.trim();
+  if(!val) return;
+  cfg.supervisors.push(val);
+  saveAdminConfig();
+  inp.value = '';
+  renderAdminPanel();
+  renderSvSelect();
+  showToast('감독 추가됨');
+}
+
+function adminRemoveSv(i){
+  cfg.supervisors.splice(i,1);
+  saveAdminConfig();
+  renderAdminPanel();
+  renderSvSelect();
+  showToast('삭제됨');
+}
+
+function adminSaveUrl(){
+  cfg.url = document.getElementById('admin-url-inp').value.trim();
+  saveAdminConfig();
+  updateBanner();
+  showToast('URL 저장됨');
+}
+
+function saveAdminConfig(){
+  localStorage.setItem('tbm_admin_cfg', JSON.stringify({
+    projects: cfg.projects,
+    supervisors: cfg.supervisors,
+    url: cfg.url
+  }));
+}
+
+function updateProjectSelect(){
+  const sel = document.getElementById('f-project');
+  if(!sel) return;
+  const cur = sel.value;
+  const projects = cfg.projects && cfg.projects.length ? cfg.projects : ['OO저수지 외 OO개소 정밀안전진단 및 정밀안전점검 용역'];
+  sel.innerHTML = projects.map(p=>`<option ${p===cur?'selected':''}>${p}</option>`).join('') + '<option value="직접입력">직접입력</option>';
 }
 
 function showToast(msg){
