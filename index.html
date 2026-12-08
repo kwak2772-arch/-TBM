@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="TBM관리">
 <link rel="apple-touch-icon" href="icon.svg">
 <meta name="theme-color" content="#1a1a1a">
-<title>26년 안전진단(점검)용역 TBM</title>
+<title>안전기술본부 TBM</title>
 <script type="text/javascript" src="//dapi.kakao.com/v2/maps/sdk.js?appkey=7640bd679ef467920c8c1f6daa9e053e&libraries=services&autoload=false"></script>
 <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js" integrity="sha384-TiCUE00h649CAMonG018J2ujOgDKW/kVWlChEuu4jK2vxfAAD0eZxzCKakxg55G4" crossorigin="anonymous"></script>
 <style>
@@ -102,7 +102,7 @@ textarea{resize:vertical;min-height:64px;line-height:1.6;}
 <body>
 
 <div class="top-bar">
-  <div class="logo">26년 안전진단(점검)용역 TBM</div>
+  <div class="logo">안전기술본부 TBM</div>
   <div style="display:flex;align-items:center;gap:8px;">
   <div class="conn" id="conn-badge">시트 미연동</div>
   <button onclick="shareKakao()" style="background:#FEE500;color:#3C1E1E;border:none;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:4px;">
@@ -353,7 +353,7 @@ textarea{resize:vertical;min-height:64px;line-height:1.6;}
 
   <div style="display:flex;justify-content:flex-end;gap:8px;padding-bottom:20px;">
     <button class="btn" onclick="resetForm()">초기화</button>
-    <button class="btn" id="submit-btn" style="background:#FEE500;border-color:#FEE500;color:#191919;font-weight:500;" onclick="submitTBM(true)">💬 TBM 제출 + 카톡 공유 (v14)</button>
+    <button class="btn" id="submit-btn" style="background:#FEE500;border-color:#FEE500;color:#191919;font-weight:500;" onclick="submitTBM(true)">💬 TBM 제출 + 카톡 공유 (v15)</button>
   </div>
 </div>
 
@@ -693,7 +693,7 @@ async function submitTBM(withShare){
 
   localRecs.unshift(rec);
   try{localStorage.setItem('tbm_local',JSON.stringify(localRecs));}catch(e){}
-  btn.disabled=false;btn.textContent='💬 TBM 제출 + 카톡 공유 (v14)';
+  btn.disabled=false;btn.textContent='💬 TBM 제출 + 카톡 공유 (v15)';
   try{resetForm();}catch(e){}
 }
 function showPhotoSendBox(list){
@@ -1199,7 +1199,7 @@ function showDetail(r){
     document.body.appendChild(ov);
   }
   document.getElementById('modal').innerHTML=`
-    <h3>26년 안전진단(점검)용역 TBM</h3>
+    <h3>안전기술본부 TBM</h3>
     <div class="dr"><span class="l">용역감독</span><span style="color:${color};font-weight:500;">${r.supervisor||'—'}</span></div>
     <div class="dr"><span class="l">업체명</span><span>${r.company||'—'}</span></div>
     <div class="dr"><span class="l">① 용역명</span><span style="font-size:11px;">${r.project}</span></div>
@@ -1229,7 +1229,7 @@ function showDetail(r){
 
 function buildTbmText(r){
   const L=[];
-  L.push('[26년 안전진단(점검)용역 TBM]');
+  L.push('[안전기술본부 TBM]');
   L.push('■ 용역감독: '+(r.supervisor||'-'));
   L.push('■ 업체명: '+(r.company||'-'));
   L.push('■ 용역명: '+(r.project||'-'));
@@ -1458,7 +1458,7 @@ function shareKakao(){
   Kakao.Share.sendDefault({
     objectType: 'feed',
     content: {
-      title: '26년 안전진단(점검)용역 TBM',
+      title: '안전기술본부 TBM',
       description: '작업전 TBM 실시 보고 — 여기를 눌러 작성해주세요!',
       imageUrl: 'https://kwak2772-arch.github.io/-TBM/share_image.png',
       link: {
@@ -1478,7 +1478,7 @@ function shareKakao(){
 </script>
 <script>
 // 강제 캐시 초기화
-const APP_VERSION = '20260614';
+const APP_VERSION = '20260615';
 if(localStorage.getItem('app_version') !== APP_VERSION){
   localStorage.setItem('app_version', APP_VERSION);
   if('caches' in window){
