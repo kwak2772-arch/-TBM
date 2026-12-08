@@ -353,7 +353,7 @@ textarea{resize:vertical;min-height:64px;line-height:1.6;}
 
   <div style="display:flex;justify-content:flex-end;gap:8px;padding-bottom:20px;">
     <button class="btn" onclick="resetForm()">초기화</button>
-    <button class="btn" id="submit-btn" style="background:#FEE500;border-color:#FEE500;color:#191919;font-weight:500;" onclick="submitTBM(true)">💬 TBM 제출 + 카톡 공유</button>
+    <button class="btn" id="submit-btn" style="background:#FEE500;border-color:#FEE500;color:#191919;font-weight:500;" onclick="submitTBM(true)">💬 TBM 제출 + 카톡 공유 (v14)</button>
   </div>
 </div>
 
@@ -675,11 +675,10 @@ async function submitTBM(withShare){
   };
 
   const btn=document.getElementById('submit-btn');
-  let sentPhotos=[];
   if(withShare===true){
-    await shareText(buildTbmText(rec));
-    sentPhotos=(rec.photos||[]).filter(p=>p&&String(p).indexOf('data:')===0);
-    if(sentPhotos.length){try{showPhotoSendBox(sentPhotos);}catch(e){alert('사진창 오류: '+e.message);}}
+    const sp=(rec.photos||[]).filter(p=>p&&String(p).indexOf('data:')===0);
+    try{shareText(buildTbmText(rec));}catch(e){}
+    if(sp.length){try{showPhotoSendBox(sp);}catch(e){alert('사진창 오류: '+e.message);}}
   }
   btn.disabled=true;btn.innerHTML='<span class="spin"></span>제출 중...';
 
@@ -694,7 +693,7 @@ async function submitTBM(withShare){
 
   localRecs.unshift(rec);
   try{localStorage.setItem('tbm_local',JSON.stringify(localRecs));}catch(e){}
-  btn.disabled=false;btn.textContent='💬 TBM 제출 + 카톡 공유';
+  btn.disabled=false;btn.textContent='💬 TBM 제출 + 카톡 공유 (v14)';
   try{resetForm();}catch(e){}
 }
 function showPhotoSendBox(list){
@@ -1479,7 +1478,7 @@ function shareKakao(){
 </script>
 <script>
 // 강제 캐시 초기화
-const APP_VERSION = '20260613';
+const APP_VERSION = '20260614';
 if(localStorage.getItem('app_version') !== APP_VERSION){
   localStorage.setItem('app_version', APP_VERSION);
   if('caches' in window){
