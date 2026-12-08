@@ -675,7 +675,7 @@ async function submitTBM(withShare){
   };
 
   const btn=document.getElementById('submit-btn');
-  if(withShare===true){ await shareText(buildTbmText(rec), rec.photos); }
+  if(withShare===true){ await shareText(buildTbmText(rec)); }
   btn.disabled=true;btn.innerHTML='<span class="spin"></span>제출 중...';
 
   if(cfg.url){
@@ -690,7 +690,25 @@ async function submitTBM(withShare){
   localRecs.unshift(rec);
   try{localStorage.setItem('tbm_local',JSON.stringify(localRecs));}catch(e){}
   btn.disabled=false;btn.textContent='💬 TBM 제출 + 카톡 공유';
+  const sentPhotos=(rec.photos||[]).filter(p=>p&&p.indexOf('data:')===0);
   resetForm();
+  if(withShare===true&&sentPhotos.length)showPhotoSendBox(sentPhotos);
+}
+function showPhotoSendBox(list){
+  const old=document.getElementById('photo-send-box');if(old)old.remove();
+  const d=document.createElement('div');
+  d.id='photo-send-box';
+  d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;';
+  d.innerHTML='<div style="background:#fff;border-radius:12px;padding:20px;max-width:340px;width:100%;text-align:center;"><div style="font-size:15px;font-weight:600;margin-bottom:6px;">제출 완료</div><div style="font-size:13px;color:#555;margin-bottom:14px;">사진 '+list.length+'장은 따로 카톡으로 보내세요.</div><button id="psb-send" class="btn" style="background:#FEE500;border-color:#FEE500;color:#191919;width:100%;margin-bottom:8px;">📷 사진 카톡 전송</button><button id="psb-close" class="btn" style="width:100%;">닫기</button></div>';
+  document.body.appendChild(d);
+  document.getElementById('psb-close').onclick=()=>d.remove();
+  document.getElementById('psb-send').onclick=async()=>{
+    try{
+      const files=list.map(dataUrlToFile);
+      if(navigator.share&&navigator.canShare&&navigator.canShare({files})){await navigator.share({files});d.remove();return;}
+      alert('이 기기에서는 사진 전송이 지원되지 않습니다. 대시보드에서 사진을 확인하세요.');
+    }catch(e){if(!e||e.name!=='AbortError')alert('사진 전송 실패: '+(e&&e.message||e));}
+  };
 }
 
 function resetForm(){
@@ -1458,7 +1476,7 @@ function shareKakao(){
 </script>
 <script>
 // 강제 캐시 초기화
-const APP_VERSION = '20260611';
+const APP_VERSION = '20260612';
 if(localStorage.getItem('app_version') !== APP_VERSION){
   localStorage.setItem('app_version', APP_VERSION);
   if('caches' in window){
