@@ -961,6 +961,7 @@ function renderDash(recs){
       <td style="white-space:nowrap;">
         ${(!r.completed && r.date && r.date.slice(0,10)===today) ? `<button class="btn btn-sm" style="background:#1a1a1a;color:#fff;border-color:#1a1a1a;font-size:11px;" onclick="markComplete('${r.id}')">작업완료</button>` : ''}
         <button class="btn btn-sm" onclick='showDetail(${JSON.stringify(r).replace(/'/g,"&#39;")})'>상세</button>
+        <button class="btn btn-sm" style="background:#FEE500;border-color:#FEE500;color:#191919;font-size:11px;" onclick="shareTbmKakao('${r.id}')">카톡</button>
       </td>
       <td>
         <button class="btn btn-sm" style="color:#A32D2D;border-color:#F09595;font-size:11px;" onclick="deleteRec('${r.id}')">삭제</button>
@@ -1195,7 +1196,7 @@ function showDetail(r){
     <div class="dr"><span class="l">⑧ 위험공종</span><span>${(r.dangers||[]).join(', ')||'없음'}</span></div>
     <div class="dr"><span class="l">⑨ 기타</span><span>${r.etc||'없음'}</span></div>
     ${(r.photoLinks&&r.photoLinks.length)?`<div class="dr col"><span class="l">⑩ 사진 (${r.photoLinks.length}장)</span><div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">${r.photoLinks.map((link,i)=>`<a href="${link}" target="_blank" style="font-size:12px;color:#185FA5;">📷 사진 ${i+1} 보기 (드라이브)</a>`).join('')}</div></div>`:(r.photos&&r.photos.filter(p=>p).length?`<div class="dr col"><span class="l">⑩ 사진 (${r.photos.length}장)</span><div class="phg">${r.photos.filter(p=>p).map(s=>`<img src="${s}">`).join('')}</div></div>`:'')}
-    <div style="text-align:right;margin-top:14px;"><button class="btn" onclick="document.getElementById('ov').classList.remove('open')">닫기</button></div>
+    <div style="text-align:right;margin-top:14px;"><button class="btn" style="background:#FEE500;border-color:#FEE500;color:#191919;margin-right:6px;" onclick="shareTbmKakao('${r.id}')">💬 카톡 전송</button><button class="btn" onclick="document.getElementById('ov').classList.remove('open')">닫기</button></div>
   `;
   if(document.fullscreenElement){
     document.getElementById('modal-map').innerHTML = document.getElementById('modal').innerHTML;
@@ -1203,6 +1204,39 @@ function showDetail(r){
   } else {
     document.getElementById('ov').classList.add('open');
   }
+}
+
+function buildTbmText(r){
+  const L=[];
+  L.push('[26년 안전진단(점검)용역 TBM]');
+  L.push('■ 용역감독: '+(r.supervisor||'-'));
+  L.push('■ 업체명: '+(r.company||'-'));
+  L.push('■ 용역명: '+(r.project||'-'));
+  L.push('■ 작업일시: '+(r.date?r.date.slice(0,10):'')+'('+(r.dow||'')+') '+(r.start||'')+'~'+(r.end||''));
+  L.push('■ 현장: '+(r.site||'')+(r.addr?' ('+r.addr+')':''));
+  if(r.work)L.push('■ 업무내용: '+r.work);
+  L.push('■ 시설관리자: '+(r.noticeStatus||(r.notified?'통보완료':'미통보'))+' '+(r.branch||'')+' '+(r.contact||''));
+  let p='■ 참여인원: 책임기술자 '+(r.chief||'-');
+  if(r.tech&&r.tech.length)p+=' / 참여기술자 '+r.tech.join(', ');
+  if(r.support&&r.support.length)p+=' / 지원인력 '+r.support.join(', ');
+  if(r.assist&&r.assist.length)p+=' / 보조인부 '+r.assist.join(', ');
+  L.push(p);
+  if(r.safeties&&r.safeties.length)L.push('■ 안전조치: '+r.safeties.join(', '));
+  L.push('■ 건강상태: '+(r.health||'-'));
+  L.push('■ 위험공종: '+((r.dangers||[]).join(', ')||'없음'));
+  L.push('■ 기타: '+(r.etc||'없음'));
+  if(r.photoLinks&&r.photoLinks.length)L.push('■ 사진: '+r.photoLinks.join('\n'));
+  return L.join('\n');
+}
+async function shareTbmKakao(id){
+  const r=allRecs.find(x=>String(x.id)===String(id));
+  if(!r){alert('데이터를 찾을 수 없습니다. 새로고침 후 다시 시도하세요.');return;}
+  const text=buildTbmText(r);
+  if(navigator.share){
+    try{await navigator.share({text});return;}catch(e){if(e&&e.name==='AbortError')return;}
+  }
+  try{await navigator.clipboard.writeText(text);alert('TBM 내용이 복사되었습니다.\n카카오톡 대화방에 붙여넣기(길게 누르기→붙여넣기) 하세요.');}
+  catch(e){prompt('아래 내용을 복사해 카톡에 붙여넣으세요',text);}
 }
 
 function closeOv(e){if(e.target.id==='ov')document.getElementById('ov').classList.remove('open');}
@@ -1402,7 +1436,7 @@ function shareKakao(){
 </script>
 <script>
 // 강제 캐시 초기화
-const APP_VERSION = '20260604';
+const APP_VERSION = '20260608';
 if(localStorage.getItem('app_version') !== APP_VERSION){
   localStorage.setItem('app_version', APP_VERSION);
   if('caches' in window){
