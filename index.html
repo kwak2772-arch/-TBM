@@ -256,8 +256,8 @@ textarea{resize:vertical;min-height:64px;line-height:1.6;}
     <div class="ihead"><div class="inum">3</div><div class="ititle">업무계획</div></div>
     <div class="r2" style="margin-bottom:8px;">
       <div class="fg"><label>현장명</label><input type="text" id="f-site" placeholder="예) OO저수지, OO방조제, OO배수장, OO배수문"></div>
-      <div class="fg"><label>점검 구분</label>
-        <select id="f-type"><option>정밀안전점검</option><option>정밀안전진단</option><option>긴급안전점검</option><option>정기안전점검</option></select>
+      <div class="fg"><label>업무 구분</label>
+        <select id="f-type"><option>정밀안전점검</option><option>정밀안전진단</option><option>긴급안전점검</option><option>정기안전점검</option><option>설계</option><option>기타</option></select>
       </div>
     </div>
     <div class="fg">
@@ -353,7 +353,7 @@ textarea{resize:vertical;min-height:64px;line-height:1.6;}
 
   <div style="display:flex;justify-content:flex-end;gap:8px;padding-bottom:20px;">
     <button class="btn" onclick="resetForm()">초기화</button>
-    <button class="btn" id="submit-btn" style="background:#FEE500;border-color:#FEE500;color:#191919;font-weight:500;" onclick="submitTBM(true)">💬 TBM 제출 + 카톡 공유 (v15)</button>
+    <button class="btn" id="submit-btn" style="background:#FEE500;border-color:#FEE500;color:#191919;font-weight:500;" onclick="submitTBM(true)">💬 TBM 제출 + 카톡 공유 (v17)</button>
   </div>
 </div>
 
@@ -613,6 +613,7 @@ function geocode(){
     if(status===kakao.maps.services.Status.OK){
       document.getElementById('f-lat').value=result[0].y;
       document.getElementById('f-lng').value=result[0].x;
+      document.getElementById('f-addr').value=result[0].address_name;
       st.className='geo-st geo-ok';
       st.textContent='✓ '+result[0].address_name;
     } else {
@@ -622,6 +623,7 @@ function geocode(){
         if(status===kakao.maps.services.Status.OK){
           document.getElementById('f-lat').value=result[0].y;
           document.getElementById('f-lng').value=result[0].x;
+          document.getElementById('f-addr').value=result[0].address_name||addr;
           st.className='geo-st geo-ok';
           st.textContent='✓ '+result[0].place_name+' ('+result[0].address_name+')';
         } else {
@@ -693,7 +695,7 @@ async function submitTBM(withShare){
 
   localRecs.unshift(rec);
   try{localStorage.setItem('tbm_local',JSON.stringify(localRecs));}catch(e){}
-  btn.disabled=false;btn.textContent='💬 TBM 제출 + 카톡 공유 (v15)';
+  btn.disabled=false;btn.textContent='💬 TBM 제출 + 카톡 공유 (v17)';
   try{resetForm();}catch(e){}
 }
 function showPhotoSendBox(list){
@@ -1478,7 +1480,7 @@ function shareKakao(){
 </script>
 <script>
 // 강제 캐시 초기화
-const APP_VERSION = '20260615';
+const APP_VERSION = '20260617';
 if(localStorage.getItem('app_version') !== APP_VERSION){
   localStorage.setItem('app_version', APP_VERSION);
   if('caches' in window){
